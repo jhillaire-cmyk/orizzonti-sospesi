@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orizzonti Sospesi — Galleria Fotografica</title>
+  <meta name="description" content="Archivio fotografico personale dedicato ai tramonti colorati e ai voli in mongolfiera.">
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Libreria CDN: Swiper CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+
+  <!-- Foglio di stile condiviso -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="index.html" class="site-brand">
+        <span class="brand-square" aria-hidden="true"></span>
+        <span>Orizzonti Sospesi</span>
+      </a>
+      <nav aria-label="Navigazione principale">
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link" aria-current="page">Galleria</a></li>
+          <li><a href="live.html" class="nav-link">Radar Tramonti Live</a></li>
+          <li><a href="about.html" class="nav-link">Progetto e Licenze</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">Collezione Fotografica Personale</span>
+      <h1>Luce del crepuscolo e mongolfiere nel cielo</h1>
+      <p class="hero-lead">
+        Una raccolta di scatti personali tra tramonti intensi e mongolfiere sospese in quota,
+        collegata in tempo reale a un archivio strutturato su Supabase.
+      </p>
+    </section>
+
+    <!-- Sezione 1: Carosello Swiper (Libreria CDN) -->
+    <section class="section-block" id="featured-section" aria-labelledby="featured-heading" hidden>
+      <h2 id="featured-heading">Scatti in evidenza</h2>
+      <div class="swiper featured-swiper" id="featured-swiper">
+        <div class="swiper-wrapper" id="swiper-wrapper"></div>
+        <div class="swiper-button-prev" aria-label="Fotografia precedente"></div>
+        <div class="swiper-button-next" aria-label="Fotografia successiva"></div>
+        <div class="swiper-pagination"></div>
+      </div>
+    </section>
+
+    <!-- Sezione 2: Galleria dinamica da Supabase con 4 stati -->
+    <section class="section-block" aria-labelledby="gallery-heading">
+      <div class="gallery-header">
+        <h2 id="gallery-heading">Archivio degli scatti</h2>
+        <div class="filter-group" role="group" aria-label="Filtra fotografie per categoria">
+          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">Tutti</button>
+          <button type="button" class="filter-btn" data-filter="tramonto" aria-pressed="false">Tramonti</button>
+          <button type="button" class="filter-btn" data-filter="mongolfiera" aria-pressed="false">Mongolfiere</button>
+        </div>
+      </div>
+
+      <!-- Contenitore per stati: Caricamento, Vuoto, Errore -->
+      <div id="gallery-state" aria-live="polite">
+        <div class="state-message">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Caricamento delle fotografie dal database in corso...</p>
+        </div>
+      </div>
+
+      <!-- Griglia dati -->
+      <div id="photo-grid" class="photo-grid" hidden></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Orizzonti Sospesi — Progetto d'esame Ipermedia e AI</p>
+      <p>Fotografie originali dell'autore · Dati strutturati su Supabase</p>
+    </div>
+  </footer>
+
+  <!-- Librerie da CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Script dell'applicazione -->
+  <script src="js/config.js"></script>
+  <script src="js/gallery.js"></script>
+</body>
+</html>
