@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Orizzonti Sospesi — Radar Tramonti Live</title>
-  <meta name="description" content="Monitoraggio astronomico in tempo reale dell'orario del tramonto e della Golden Hour nei luoghi degli scatti.">
+  <title>Orizzonti Sospesi Radar Tramonti Live</title>
+  <meta name="description" content="Monitoraggio astronomico in tempo reale dell'orario di alba, tramonto e Golden Hour nei luoghi degli scatti.">
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,11 +14,10 @@
   <!-- Foglio di stile condiviso -->
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-atmosphere="tramonto">
   <header class="site-header">
     <div class="container nav-bar">
       <a href="index.html" class="site-brand">
-        <span class="brand-square" aria-hidden="true"></span>
         <span>Orizzonti Sospesi</span>
       </a>
       <nav aria-label="Navigazione principale">
@@ -33,11 +32,10 @@
 
   <main class="container">
     <section class="hero">
-      <span class="eyebrow">Monitoraggio Solare in Tempo Reale</span>
-      <h1>Radar tramonti e Golden Hour in diretta</h1>
+      <span class="eyebrow">Radar Solare in Tempo Reale</span>
+      <h1>Seguire la luce naturale tra albe e tramonti</h1>
       <p class="hero-lead">
-        Calcolo astronomico in tempo reale per ogni località presente nell'archivio Supabase:
-        verifica la fase di luce attuale e il conto alla rovescia verso il prossimo tramonto.
+        Monitoraggio astronomico in diretta per i luoghi dei miei scatti per osservare l'evoluzione della luce naturale e il conto alla rovescia verso il momento in cui il cielo si accende di colore.
       </p>
     </section>
 
@@ -57,17 +55,26 @@
 
       <!-- Citazione obbligatoria della fonte e licenza API vicina ai dati -->
       <aside class="api-source-note" aria-label="Fonte dei dati astronomici">
-        <strong>Fonte e licenza dei dati:</strong> Gli orari di alba, tramonto e Golden Hour sono forniti in tempo reale dall'API pubblica
-        <a href="https://sunrise-sunset.org/api" target="_blank" rel="noopener noreferrer">Sunrise-Sunset.org</a>
+        <strong>Fonte e licenza dei dati</strong> Gli orari di alba, tramonto e Golden Hour sono forniti in tempo reale dall'API pubblica
+        <a href="https://sunrise-sunset.org/api" target="_blank" rel="noopener noreferrer">Sunrise Sunset</a>
         (servizio gratuito con attribuzione obbligatoria della fonte).
       </aside>
     </section>
   </main>
 
+  <!-- Option 2: Selettore Atmosfera Luminosa -->
+  <aside class="atmosphere-dock" aria-label="Seleziona atmosfera cromatica">
+    <span class="atmo-label">Atmosfera</span>
+    <button type="button" class="atmo-btn" data-atmosphere="alba" aria-pressed="false">Alba</button>
+    <button type="button" class="atmo-btn" data-atmosphere="golden" aria-pressed="false">Golden Hour</button>
+    <button type="button" class="atmo-btn" data-atmosphere="tramonto" aria-pressed="true">Tramonto</button>
+    <button type="button" class="atmo-btn" data-atmosphere="crepuscolo" aria-pressed="false">Crepuscolo</button>
+  </aside>
+
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>Orizzonti Sospesi — Progetto d'esame Ipermedia e AI</p>
-      <p>Fotografie originali dell'autore · Dati strutturati su Supabase</p>
+      <p>Orizzonti Sospesi, progetto d'esame Ipermedia e AI</p>
+      <p>Fotografie personali di Julie Hillaire · Dati strutturati su Supabase</p>
     </div>
   </footer>
 
@@ -76,6 +83,7 @@
 
   <!-- Script dell'applicazione -->
   <script src="js/config.js"></script>
+  <script src="js/atmosphere.js"></script>
   <script src="js/live-sun.js"></script>
 </body>
 </html>

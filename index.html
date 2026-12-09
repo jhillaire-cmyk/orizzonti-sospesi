@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Orizzonti Sospesi — Galleria Fotografica</title>
-  <meta name="description" content="Archivio fotografico personale dedicato ai tramonti colorati e ai voli in mongolfiera.">
+  <title>Orizzonti Sospesi Galleria Fotografica</title>
+  <meta name="description" content="Portfolio fotografico di Julie Hillaire dedicato al colore attraverso tre serie tra città, albe e tramonti e mongolfiere.">
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,11 +17,10 @@
   <!-- Foglio di stile condiviso -->
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-atmosphere="tramonto">
   <header class="site-header">
     <div class="container nav-bar">
       <a href="index.html" class="site-brand">
-        <span class="brand-square" aria-hidden="true"></span>
         <span>Orizzonti Sospesi</span>
       </a>
       <nav aria-label="Navigazione principale">
@@ -36,11 +35,10 @@
 
   <main class="container">
     <section class="hero">
-      <span class="eyebrow">Collezione Fotografica Personale</span>
-      <h1>Luce del crepuscolo e mongolfiere nel cielo</h1>
+      <span class="eyebrow">Portfolio Fotografico di Julie Hillaire</span>
+      <h1>Il colore come filo conduttore tra città, luce e cielo</h1>
       <p class="hero-lead">
-        Una raccolta di scatti personali tra tramonti intensi e mongolfiere sospese in quota,
-        collegata in tempo reale a un archivio strutturato su Supabase.
+        Questo spazio mette in luce il mio lavoro fotografico e la mia ricerca sul colore attraverso tre serie distinte che esplorano i colori primari e secondari nella città, le sfumature di albe e tramonti e le mongolfiere sospese in quota.
       </p>
     </section>
 
@@ -59,9 +57,9 @@
     <section class="section-block" aria-labelledby="gallery-heading">
       <div class="gallery-header">
         <h2 id="gallery-heading">Archivio degli scatti</h2>
-        <div class="filter-group" role="group" aria-label="Filtra fotografie per categoria">
-          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">Tutti</button>
-          <button type="button" class="filter-btn" data-filter="tramonto" aria-pressed="false">Tramonti</button>
+        <div class="filter-group" role="group" aria-label="Filtra fotografie per serie">
+          <button type="button" class="filter-btn" data-filter="colori-primari" aria-pressed="true">Colori primari e secondari</button>
+          <button type="button" class="filter-btn" data-filter="albe-tramonti" aria-pressed="false">Albe e tramonti</button>
           <button type="button" class="filter-btn" data-filter="mongolfiera" aria-pressed="false">Mongolfiere</button>
         </div>
       </div>
@@ -79,10 +77,42 @@
     </section>
   </main>
 
+  <!-- Option 1: Lightbox Liquid Glass a schermo intero -->
+  <div id="photo-lightbox" class="lightbox-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-dialog">
+      <div class="lightbox-top">
+        <span id="lightbox-counter" class="lightbox-counter">1 / 1</span>
+        <button type="button" id="lightbox-close" class="glass-action-btn" aria-label="Chiudi anteprima">Chiudi</button>
+      </div>
+      <div class="lightbox-media">
+        <img id="lightbox-img" src="" alt="">
+      </div>
+      <div class="lightbox-bottom">
+        <div class="lightbox-meta">
+          <h3 id="lightbox-title">Titolo scatto</h3>
+          <p id="lightbox-details">Dettagli fotografia</p>
+        </div>
+        <div class="lightbox-actions">
+          <button type="button" id="lightbox-prev" class="glass-action-btn" aria-label="Fotografia precedente">Precedente</button>
+          <button type="button" id="lightbox-next" class="glass-action-btn" aria-label="Fotografia successiva">Successiva</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option 2: Selettore Atmosfera Luminosa -->
+  <aside class="atmosphere-dock" aria-label="Seleziona atmosfera cromatica">
+    <span class="atmo-label">Atmosfera</span>
+    <button type="button" class="atmo-btn" data-atmosphere="alba" aria-pressed="false">Alba</button>
+    <button type="button" class="atmo-btn" data-atmosphere="golden" aria-pressed="false">Golden Hour</button>
+    <button type="button" class="atmo-btn" data-atmosphere="tramonto" aria-pressed="true">Tramonto</button>
+    <button type="button" class="atmo-btn" data-atmosphere="crepuscolo" aria-pressed="false">Crepuscolo</button>
+  </aside>
+
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>Orizzonti Sospesi — Progetto d'esame Ipermedia e AI</p>
-      <p>Fotografie originali dell'autore · Dati strutturati su Supabase</p>
+      <p>Orizzonti Sospesi, progetto d'esame Ipermedia e AI</p>
+      <p>Fotografie personali di Julie Hillaire · Dati strutturati su Supabase</p>
     </div>
   </footer>
 
@@ -92,6 +122,7 @@
 
   <!-- Script dell'applicazione -->
   <script src="js/config.js"></script>
+  <script src="js/atmosphere.js"></script>
   <script src="js/gallery.js"></script>
 </body>
 </html>
