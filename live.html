@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orizzonti Sospesi — Radar Tramonti Live</title>
+  <meta name="description" content="Monitoraggio astronomico in tempo reale dell'orario del tramonto e della Golden Hour nei luoghi degli scatti.">
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Foglio di stile condiviso -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="index.html" class="site-brand">
+        <span class="brand-square" aria-hidden="true"></span>
+        <span>Orizzonti Sospesi</span>
+      </a>
+      <nav aria-label="Navigazione principale">
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link">Galleria</a></li>
+          <li><a href="live.html" class="nav-link" aria-current="page">Radar Tramonti Live</a></li>
+          <li><a href="about.html" class="nav-link">Progetto e Licenze</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">Monitoraggio Solare in Tempo Reale</span>
+      <h1>Radar tramonti e Golden Hour in diretta</h1>
+      <p class="hero-lead">
+        Calcolo astronomico in tempo reale per ogni località presente nell'archivio Supabase:
+        verifica la fase di luce attuale e il conto alla rovescia verso il prossimo tramonto.
+      </p>
+    </section>
+
+    <section class="section-block" aria-labelledby="live-heading">
+      <h2 id="live-heading">Condizioni solari nelle località degli scatti</h2>
+
+      <!-- Contenitore per stati: Caricamento, Vuoto, Errore -->
+      <div id="live-state" aria-live="polite">
+        <div class="state-message">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Sincronizzazione delle coordinate da Supabase e calcolo degli orari solari...</p>
+        </div>
+      </div>
+
+      <!-- Griglia dati API esterna -->
+      <div id="live-grid" class="live-grid" hidden></div>
+
+      <!-- Citazione obbligatoria della fonte e licenza API vicina ai dati -->
+      <aside class="api-source-note" aria-label="Fonte dei dati astronomici">
+        <strong>Fonte e licenza dei dati:</strong> Gli orari di alba, tramonto e Golden Hour sono forniti in tempo reale dall'API pubblica
+        <a href="https://sunrise-sunset.org/api" target="_blank" rel="noopener noreferrer">Sunrise-Sunset.org</a>
+        (servizio gratuito con attribuzione obbligatoria della fonte).
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Orizzonti Sospesi — Progetto d'esame Ipermedia e AI</p>
+      <p>Fotografie originali dell'autore · Dati strutturati su Supabase</p>
+    </div>
+  </footer>
+
+  <!-- Libreria Supabase da CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Script dell'applicazione -->
+  <script src="js/config.js"></script>
+  <script src="js/live-sun.js"></script>
+</body>
+</html>
