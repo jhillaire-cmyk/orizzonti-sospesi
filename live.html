@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Orizzonti Sospesi Radar Tramonti Live</title>
-  <meta name="description" content="Monitoraggio astronomico in tempo reale dell'orario di alba, tramonto e Golden Hour nei luoghi degli scatti.">
+  <title>Radar Tramonti Live · Portfolio fotografico di Julie Hillaire</title>
+  <meta name="description" content="Monitoraggio in tempo reale di albe, golden hour e tramonti nelle città fotografate del progetto Orizzonti Sospesi.">
 
-  <!-- Google Fonts: Inter -->
+  <!-- Google Fonts: Inter variabile -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..600&display=swap" rel="stylesheet">
 
   <!-- Foglio di stile condiviso -->
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-atmosphere="tramonto">
+
   <header class="site-header">
     <div class="container nav-bar">
       <a href="index.html" class="site-brand">
@@ -32,37 +33,43 @@
 
   <main class="container">
     <section class="hero">
-      <span class="eyebrow">Radar Solare in Tempo Reale</span>
-      <h1>Seguire la luce naturale tra albe e tramonti</h1>
+      <span class="eyebrow">Osservatorio della luce naturale</span>
+      <h1>Radar Tramonti Live</h1>
       <p class="hero-lead">
-        Monitoraggio astronomico in diretta per i luoghi dei miei scatti per osservare l'evoluzione della luce naturale e il conto alla rovescia verso il momento in cui il cielo si accende di colore.
+        Segui in tempo reale il cammino del sole nei luoghi delle mie fotografie. Il conto alla rovescia indica quanto manca al prossimo tramonto e alla finestra di golden hour ideale per scattare.
       </p>
     </section>
 
-    <section class="section-block" aria-labelledby="live-heading">
-      <h2 id="live-heading">Condizioni solari nelle località degli scatti</h2>
+    <!-- In evidenza: il tramonto più vicino nel mondo -->
+    <section id="live-spotlight" class="section-block spotlight-section" hidden aria-label="Prossimo tramonto imminente"></section>
 
-      <!-- Contenitore per stati: Caricamento, Vuoto, Errore -->
+    <section class="section-block" aria-labelledby="radar-heading">
+      <div class="gallery-header">
+        <h2 id="radar-heading">Tutte le località dell'archivio</h2>
+        <span class="radar-live-indicator">
+          <span class="live-pulse-dot" aria-hidden="true"></span>
+          Conto alla rovescia attivo
+        </span>
+      </div>
+
+      <!-- Stati di caricamento / vuoto / errore -->
       <div id="live-state" aria-live="polite">
         <div class="state-message">
           <div class="spinner" aria-hidden="true"></div>
-          <p>Sincronizzazione delle coordinate da Supabase e calcolo degli orari solari...</p>
+          <p>Calcolo delle effemeridi solari in corso...</p>
         </div>
       </div>
 
-      <!-- Griglia dati API esterna -->
+      <!-- Griglia schede città -->
       <div id="live-grid" class="live-grid" hidden></div>
 
-      <!-- Citazione obbligatoria della fonte e licenza API vicina ai dati -->
-      <aside class="api-source-note" aria-label="Fonte dei dati astronomici">
-        <strong>Fonte e licenza dei dati</strong> Gli orari di alba, tramonto e Golden Hour sono forniti in tempo reale dall'API pubblica
-        <a href="https://sunrise-sunset.org/api" target="_blank" rel="noopener noreferrer">Sunrise Sunset</a>
-        (servizio gratuito con attribuzione obbligatoria della fonte).
-      </aside>
+      <p class="api-source-note">
+        Orari calcolati in diretta tramite l'API <a href="https://sunrise-sunset.org/api" target="_blank" rel="noopener noreferrer">Sunrise-Sunset.org</a> a partire dalle coordinate salvate nella tabella <strong>locations</strong> su Supabase e convertiti nell'ora locale del tuo dispositivo.
+      </p>
     </section>
   </main>
 
-  <!-- Option 2: Selettore Atmosfera Luminosa -->
+  <!-- Selettore Atmosfera Luminosa -->
   <aside class="atmosphere-dock" aria-label="Seleziona atmosfera cromatica">
     <span class="atmo-label">Atmosfera</span>
     <button type="button" class="atmo-btn" data-atmosphere="alba" aria-pressed="false">Alba</button>

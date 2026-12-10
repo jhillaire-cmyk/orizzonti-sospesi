@@ -1,11 +1,10 @@
 // ==========================================================================
-// ORIZZONTI SOSPESI - Radar Tramonti Live (Supabase + API Sunrise-Sunset.org)
+// ORIZZONTI SOSPESI - Radar Tramonti Live (Supabase + Sunrise-Sunset API)
 // ==========================================================================
 
-let liveLocationsData = [];
-let countdownTimer = null;
+let solarEntries = [];
+let countdownInterval = null;
 
-// Funzione di sicurezza per evitare caratteri HTML non validi
 function escapeHtml(text) {
   if (!text) return "";
   const div = document.createElement("div");
@@ -13,230 +12,329 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-// Estrae l'orario locale HH:MM dalla stringa ISO 8601 restituita dall'API v2
-function formatLocalTimeFromIso(isoString) {
-  if (!isoString) return "Non disponibile";
-  const timePart = isoString.split("T")[1];
-  if (!timePart) return isoString;
-  return timePart.substring(0, 5);
+function formatClockTime(dateObj) {
+  return new Intl.DateTimeFormat("it-IT", {
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(dateObj);
 }
 
-// Converte la durata del giorno da secondi a formato "Xh Ym"
 function formatDayLength(seconds) {
-  if (typeof seconds !== "number" || Number.isNaN(seconds)) {
-    return "Non disponibile";
-  }
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
+  const totalMinutes = Math.round(Number(seconds) / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   return `${hours}h ${String(minutes).padStart(2, "0")}m`;
 }
 
-// Formatta i millisecondi rimanenti in HH:MM:SS
-function formatDuration(ms) {
-  if (ms <= 0) return "00:00:00";
-  const totalSeconds = Math.floor(ms / 1000);
+function splitDuration(ms) {
+  const safeMs = Math.max(0, ms);
+  const totalSeconds = Math.floor(safeMs / 1000);
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
 
-  return [hours, minutes, seconds]
-    .map((unit) => String(unit).padStart(2, "0"))
-    .join(":");
+  return {
+    hours: String(hours).padStart(2, "0"),
+    minutes: String(minutes).padStart(2, "0"),
+    seconds: String(seconds).padStart(2, "0")
+  };
 }
 
-// Mostra uno degli stati alternativi: caricamento, vuoto o errore
 function showLiveState(type, message) {
-  const stateContainer = document.getElementById("live-state");
-  const liveGrid = document.getElementById("live-grid");
+  const stateEl = document.getElementById("live-state");
+  const gridEl = document.getElementById("live-grid");
+  const spotlightEl = document.getElementById("live-spotlight");
 
-  liveGrid.hidden = true;
-  stateContainer.hidden = false;
+  if (spotlightEl) spotlightEl.hidden = true;
+  if (gridEl) gridEl.hidden = true;
+  if (!stateEl) return;
+
+  stateEl.hidden = false;
 
   if (type === "loading") {
-    stateContainer.innerHTML = `
+    stateEl.innerHTML = `
       <div class="state-message">
         <div class="spinner" aria-hidden="true"></div>
         <p>${escapeHtml(message)}</p>
       </div>
     `;
   } else if (type === "empty") {
-    stateContainer.innerHTML = `
+    stateEl.innerHTML = `
       <div class="state-message">
         <p><strong>Nessuna località registrata</strong></p>
         <p>${escapeHtml(message)}</p>
       </div>
     `;
-  } else if (type === "error") {
-    stateContainer.innerHTML = `
+  } else {
+    stateEl.innerHTML = `
       <div class="state-message state-error" role="alert">
-        <p><strong>Errore nel servizio astronomico</strong></p>
+        <p><strong>Impossibile caricare i dati solari</strong></p>
         <p>${escapeHtml(message)}</p>
       </div>
     `;
   }
 }
 
-// Interroga l'API Sunrise-Sunset.org v2 per una singola coordinata
-async function fetchSunDataForLocation(location) {
-  const baseUrl = APP_CONFIG.sunriseApiBase;
-  const todayUrl = `${baseUrl}?lat=${encodeURIComponent(location.latitude)}&lng=${encodeURIComponent(location.longitude)}`;
+async function fetchSolarData(lat, lng, dateParam = "today") {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
 
-  const response = await fetch(todayUrl);
-  if (!response.ok) {
-    throw new Error(`Risposta HTTP ${response.status} dall'API astronomica.`);
-  }
-
-  const todayData = await response.json();
-  if (!todayData || (!todayData.sunset && todayData.sun_status === "normal")) {
-    throw new Error("Formato dati non valido ricevuto dall'API esterna.");
-  }
-
-  let nextSunsetIso = todayData.sunset;
-  const now = Date.now();
-
-  // Se il tramonto di oggi è già passato da oltre 30 minuti, recupera l'orario di domani
-  if (nextSunsetIso && now > new Date(nextSunsetIso).getTime() + 30 * 60 * 1000) {
-    const tomorrowUrl = `${todayUrl}&date=tomorrow`;
-    const tomorrowRes = await fetch(tomorrowUrl);
-    if (tomorrowRes.ok) {
-      const tomorrowData = await tomorrowRes.json();
-      if (tomorrowData && tomorrowData.sunset) {
-        nextSunsetIso = tomorrowData.sunset;
-      }
+  try {
+    const url = `https://api.sunrise-sunset.org/json?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&date=${dateParam}&formatted=0`;
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) {
+      throw new Error("Risposta API non valida");
     }
+    const payload = await response.json();
+    if (payload.status !== "OK" || !payload.results) {
+      throw new Error("Dati solari non disponibili");
+    }
+    return payload.results;
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+function computeSolarStatus(entry, nowMs) {
+  const sunriseMs = entry.sunriseToday.getTime();
+  const sunsetMs = entry.sunsetToday.getTime();
+  const nextSunsetMs = entry.nextSunset.getTime();
+  const goldenHourStartMs = sunsetMs - 45 * 60 * 1000;
+
+  let statusLabel = "Luce del giorno";
+  let statusClass = "status-day";
+  let phaseClass = "phase-day";
+  let lightNote = "Luce piena e nitida, ideale per i contrasti architettonici.";
+  let progress = 0;
+  let countdownLabel = "Prossimo tramonto tra";
+
+  if (nowMs < sunriseMs) {
+    statusLabel = "Prima dell'alba";
+    statusClass = "status-night";
+    phaseClass = "phase-night";
+    lightNote = "Cielo ancora notturno in attesa delle prime sfumature dell'alba.";
+    progress = 0;
+  } else if (nowMs >= goldenHourStartMs && nowMs < sunsetMs) {
+    statusLabel = "Golden Hour in corso";
+    statusClass = "status-golden";
+    phaseClass = "phase-golden";
+    lightNote = "Luce dorata e radente: il momento migliore per fotografare.";
+    progress = ((nowMs - sunriseMs) / (sunsetMs - sunriseMs)) * 100;
+    countdownLabel = "Tramonto imminente tra";
+  } else if (nowMs >= sunriseMs && nowMs < sunsetMs) {
+    statusLabel = "Luce del giorno";
+    statusClass = "status-day";
+    phaseClass = "phase-day";
+    lightNote = "Sole alto sull'orizzonte; la golden hour inizierà 45 minuti prima del tramonto.";
+    progress = ((nowMs - sunriseMs) / (sunsetMs - sunriseMs)) * 100;
+  } else {
+    statusLabel = "Dopo il tramonto";
+    statusClass = "status-after";
+    phaseClass = "phase-twilight";
+    lightNote = "Il sole è già tramontato; conto alla rovescia verso il tramonto di domani.";
+    progress = 100;
+    countdownLabel = "Tramonto di domani tra";
+  }
+
+  const remaining = splitDuration(nextSunsetMs - nowMs);
+  const clampedProgress = Math.max(0, Math.min(100, progress));
 
   return {
-    location,
-    sunrise: todayData.sunrise,
-    sunset: todayData.sunset,
-    nextSunset: nextSunsetIso,
-    dayLength: todayData.day_length,
-    tzid: todayData.tzid || "Ora locale"
+    statusLabel,
+    statusClass,
+    phaseClass,
+    lightNote,
+    progress: clampedProgress,
+    countdownLabel,
+    remaining
   };
 }
 
-// Calcola la fase solare attuale e il testo del conto alla rovescia
-function computeSolarStatus(item) {
-  const now = Date.now();
-  const sunriseMs = item.sunrise ? new Date(item.sunrise).getTime() : null;
-  const todaySunsetMs = item.sunset ? new Date(item.sunset).getTime() : null;
-  const nextSunsetMs = item.nextSunset ? new Date(item.nextSunset).getTime() : null;
+function renderSpotlight(entry, nowMs) {
+  const spotlightEl = document.getElementById("live-spotlight");
+  if (!spotlightEl || !entry) return;
 
-  let badgeLabel = "Notte / Crepuscolo";
-  let badgeClass = "phase-badge";
-  let countdownLabel = "Prossimo tramonto tra";
-  let countdownText = "Non disponibile";
+  const state = computeSolarStatus(entry, nowMs);
+  const goldenStart = new Date(entry.sunsetToday.getTime() - 45 * 60 * 1000);
 
-  if (todaySunsetMs && Math.abs(now - todaySunsetMs) <= 15 * 60 * 1000) {
-    badgeLabel = "Tramonto in corso";
-    badgeClass = "phase-badge golden";
-    countdownLabel = "Momento culminante";
-    countdownText = "ORA IN DIRETTA";
-  } else if (todaySunsetMs && now >= todaySunsetMs - 60 * 60 * 1000 && now < todaySunsetMs) {
-    badgeLabel = "Golden Hour serale";
-    badgeClass = "phase-badge golden";
-    countdownLabel = "Tramonto locale tra";
-    countdownText = formatDuration(todaySunsetMs - now);
-  } else if (sunriseMs && todaySunsetMs && now > sunriseMs && now < todaySunsetMs) {
-    badgeLabel = "Luce diurna";
-    badgeClass = "phase-badge";
-    countdownLabel = "Prossimo tramonto tra";
-    countdownText = formatDuration(todaySunsetMs - now);
-  } else if (nextSunsetMs) {
-    badgeLabel = "Notte / Attesa alba";
-    badgeClass = "phase-badge";
-    countdownLabel = "Prossimo tramonto tra";
-    countdownText = formatDuration(nextSunsetMs - now);
+  spotlightEl.hidden = false;
+  spotlightEl.innerHTML = `
+    <div class="spotlight-card ${state.phaseClass}" data-spotlight-index="0">
+      <div class="spotlight-info">
+        <span class="eyebrow">Prossimo tramonto più vicino</span>
+        <h2>${escapeHtml(entry.location.name)} · <span>${escapeHtml(entry.location.country)}</span></h2>
+        <p class="spotlight-note" data-role="sp-note">${escapeHtml(state.lightNote)}</p>
+        <div class="spotlight-times">
+          <span>Alba <strong>${formatClockTime(entry.sunriseToday)}</strong></span>
+          <span>Golden Hour <strong>${formatClockTime(goldenStart)}</strong></span>
+          <span>Tramonto <strong>${formatClockTime(entry.sunsetToday)}</strong></span>
+        </div>
+      </div>
+
+      <div class="spotlight-timer">
+        <span class="countdown-caption" data-role="sp-label">${state.countdownLabel}</span>
+        <div class="countdown-digits spotlight-digits">
+          <div class="time-unit">
+            <span class="time-value" data-role="sp-hours">${state.remaining.hours}</span>
+            <span class="time-label">Ore</span>
+          </div>
+          <span class="time-sep" aria-hidden="true">:</span>
+          <div class="time-unit">
+            <span class="time-value" data-role="sp-minutes">${state.remaining.minutes}</span>
+            <span class="time-label">Minuti</span>
+          </div>
+          <span class="time-sep" aria-hidden="true">:</span>
+          <div class="time-unit">
+            <span class="time-value" data-role="sp-seconds">${state.remaining.seconds}</span>
+            <span class="time-label">Secondi</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderLiveCards() {
+  const stateEl = document.getElementById("live-state");
+  const gridEl = document.getElementById("live-grid");
+  const nowMs = Date.now();
+
+  stateEl.hidden = true;
+  gridEl.hidden = false;
+
+  if (solarEntries.length > 0) {
+    renderSpotlight(solarEntries[0], nowMs);
   }
 
-  return { badgeLabel, badgeClass, countdownLabel, countdownText };
-}
-
-// Aggiorna tutti i contatori ogni secondo senza ricaricare la pagina
-function updateCountdowns() {
-  liveLocationsData.forEach((item, index) => {
-    const status = computeSolarStatus(item);
-    const badgeEl = document.getElementById(`phase-badge-${index}`);
-    const labelEl = document.getElementById(`countdown-label-${index}`);
-    const valueEl = document.getElementById(`countdown-value-${index}`);
-
-    if (badgeEl) {
-      badgeEl.textContent = status.badgeLabel;
-      badgeEl.className = status.badgeClass;
-    }
-    if (labelEl) {
-      labelEl.textContent = status.countdownLabel;
-    }
-    if (valueEl) {
-      valueEl.textContent = status.countdownText;
-    }
-  });
-}
-
-// Genera le card della griglia Live Radar
-function renderLiveCards(items) {
-  const stateContainer = document.getElementById("live-state");
-  const liveGrid = document.getElementById("live-grid");
-
-  stateContainer.hidden = true;
-  liveGrid.hidden = false;
-
-  liveGrid.innerHTML = items
-    .map((item, index) => {
-      const status = computeSolarStatus(item);
+  gridEl.innerHTML = solarEntries
+    .map((entry, idx) => {
+      const state = computeSolarStatus(entry, nowMs);
+      const goldenStart = new Date(entry.sunsetToday.getTime() - 45 * 60 * 1000);
+      const coords = `${Number(entry.location.latitude).toFixed(2)}°, ${Number(entry.location.longitude).toFixed(2)}°`;
 
       return `
-        <article class="live-card">
+        <article class="live-card ${state.phaseClass}" data-entry-index="${idx}">
           <div class="live-card-top">
-            <div>
-              <h3>${escapeHtml(item.location.name)}</h3>
-              <p class="photo-location">${escapeHtml(item.location.country)} · ${escapeHtml(item.tzid)}</p>
+            <div class="live-location">
+              <h3>${escapeHtml(entry.location.name)}</h3>
+              <span class="live-country">${escapeHtml(entry.location.country)}</span>
             </div>
-            <span id="phase-badge-${index}" class="${status.badgeClass}">${escapeHtml(status.badgeLabel)}</span>
+            <span class="solar-status-pill ${state.statusClass}" data-role="status-pill">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span data-role="status-text">${state.statusLabel}</span>
+            </span>
           </div>
+
+          <p class="live-phase-note" data-role="phase-note">${escapeHtml(state.lightNote)}</p>
 
           <div class="countdown-box">
-            <span id="countdown-label-${index}" class="countdown-label">${escapeHtml(status.countdownLabel)}</span>
-            <strong id="countdown-value-${index}" class="countdown-value">${escapeHtml(status.countdownText)}</strong>
+            <span class="countdown-caption" data-role="countdown-label">${state.countdownLabel}</span>
+            <div class="countdown-digits" aria-label="Conto alla rovescia">
+              <div class="time-unit">
+                <span class="time-value" data-role="hours">${state.remaining.hours}</span>
+                <span class="time-label">Ore</span>
+              </div>
+              <span class="time-sep" aria-hidden="true">:</span>
+              <div class="time-unit">
+                <span class="time-value" data-role="minutes">${state.remaining.minutes}</span>
+                <span class="time-label">Min</span>
+              </div>
+              <span class="time-sep" aria-hidden="true">:</span>
+              <div class="time-unit">
+                <span class="time-value" data-role="seconds">${state.remaining.seconds}</span>
+                <span class="time-label">Sec</span>
+              </div>
+            </div>
           </div>
 
-          <dl class="sun-metrics">
-            <div>
-              <dt>Alba locale</dt>
-              <dd>${escapeHtml(formatLocalTimeFromIso(item.sunrise))}</dd>
+          <div class="solar-progress-wrap">
+            <div class="solar-progress-labels">
+              <span>Alba · ${formatClockTime(entry.sunriseToday)}</span>
+              <span>Tramonto · ${formatClockTime(entry.sunsetToday)}</span>
             </div>
-            <div>
-              <dt>Tramonto locale</dt>
-              <dd>${escapeHtml(formatLocalTimeFromIso(item.sunset))}</dd>
+            <div class="solar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(state.progress)}" data-role="progress-track">
+              <div class="solar-fill" style="width: ${state.progress.toFixed(1)}%" data-role="progress-fill"></div>
+              <span class="solar-orb" style="left: ${state.progress.toFixed(1)}%" data-role="progress-orb"></span>
             </div>
-            <div>
-              <dt>Durata del giorno</dt>
-              <dd>${escapeHtml(formatDayLength(item.dayLength))}</dd>
+          </div>
+
+          <div class="solar-metrics">
+            <div class="solar-metric">
+              <span class="metric-label">Golden Hour</span>
+              <span class="metric-value">${formatClockTime(goldenStart)}</span>
             </div>
-            <div>
-              <dt>Coordinate GPS</dt>
-              <dd>${Number(item.location.latitude).toFixed(2)}°, ${Number(item.location.longitude).toFixed(2)}°</dd>
+            <div class="solar-metric">
+              <span class="metric-label">Durata luce</span>
+              <span class="metric-value">${formatDayLength(entry.dayLength)}</span>
             </div>
-          </dl>
+            <div class="solar-metric">
+              <span class="metric-label">Coordinate</span>
+              <span class="metric-value">${coords}</span>
+            </div>
+          </div>
         </article>
       `;
     })
     .join("");
-
-  if (countdownTimer) {
-    clearInterval(countdownTimer);
-  }
-  countdownTimer = setInterval(updateCountdowns, 1000);
 }
 
-// Flusso principale: legge i luoghi da Supabase e poi chiama l'API esterna
-async function initLiveRadar() {
-  showLiveState("loading", "Sincronizzazione delle coordinate da Supabase e calcolo degli orari solari...");
+function updateCountdowns() {
+  const nowMs = Date.now();
+
+  if (solarEntries[0]) {
+    const spState = computeSolarStatus(solarEntries[0], nowMs);
+    const spHours = document.querySelector('[data-role="sp-hours"]');
+    const spMinutes = document.querySelector('[data-role="sp-minutes"]');
+    const spSeconds = document.querySelector('[data-role="sp-seconds"]');
+    const spLabel = document.querySelector('[data-role="sp-label"]');
+    const spNote = document.querySelector('[data-role="sp-note"]');
+
+    if (spHours) spHours.textContent = spState.remaining.hours;
+    if (spMinutes) spMinutes.textContent = spState.remaining.minutes;
+    if (spSeconds) spSeconds.textContent = spState.remaining.seconds;
+    if (spLabel) spLabel.textContent = spState.countdownLabel;
+    if (spNote) spNote.textContent = spState.lightNote;
+  }
+
+  const cards = document.querySelectorAll(".live-card[data-entry-index]");
+  cards.forEach((card) => {
+    const idx = Number(card.dataset.entryIndex);
+    const entry = solarEntries[idx];
+    if (!entry) return;
+
+    const state = computeSolarStatus(entry, nowMs);
+
+    const hoursEl = card.querySelector('[data-role="hours"]');
+    const minutesEl = card.querySelector('[data-role="minutes"]');
+    const secondsEl = card.querySelector('[data-role="seconds"]');
+    const labelEl = card.querySelector('[data-role="countdown-label"]');
+    const noteEl = card.querySelector('[data-role="phase-note"]');
+    const statusTextEl = card.querySelector('[data-role="status-text"]');
+    const statusPillEl = card.querySelector('[data-role="status-pill"]');
+    const fillEl = card.querySelector('[data-role="progress-fill"]');
+    const orbEl = card.querySelector('[data-role="progress-orb"]');
+    const trackEl = card.querySelector('[data-role="progress-track"]');
+
+    card.className = `live-card ${state.phaseClass}`;
+    if (hoursEl) hoursEl.textContent = state.remaining.hours;
+    if (minutesEl) minutesEl.textContent = state.remaining.minutes;
+    if (secondsEl) secondsEl.textContent = state.remaining.seconds;
+    if (labelEl) labelEl.textContent = state.countdownLabel;
+    if (noteEl) noteEl.textContent = state.lightNote;
+    if (statusTextEl) statusTextEl.textContent = state.statusLabel;
+    if (statusPillEl) statusPillEl.className = `solar-status-pill ${state.statusClass}`;
+    if (fillEl) fillEl.style.width = `${state.progress.toFixed(1)}%`;
+    if (orbEl) orbEl.style.left = `${state.progress.toFixed(1)}%`;
+    if (trackEl) trackEl.setAttribute("aria-valuenow", String(Math.round(state.progress)));
+  });
+}
+
+async function loadLiveRadar() {
+  showLiveState("loading", "Connessione a Supabase e calcolo degli orari solari...");
 
   try {
     if (!window.supabase || typeof APP_CONFIG === "undefined") {
-      throw new Error("Configurazione dell'applicazione mancante.");
+      throw new Error("Configurazione Supabase non disponibile.");
     }
 
     const supabaseClient = window.supabase.createClient(
@@ -249,27 +347,64 @@ async function initLiveRadar() {
       .select("id, name, country, latitude, longitude")
       .order("name", { ascending: true });
 
-    if (error) {
-      throw new Error("Impossibile leggere le località dal database Supabase.");
-    }
+    if (error) throw error;
 
     if (!locations || locations.length === 0) {
-      showLiveState("empty", "Aggiungi almeno una località nella tabella locations di Supabase per attivare il radar.");
+      showLiveState("empty", "Aggiungi almeno una città nella tabella locations di Supabase.");
       return;
     }
 
-    liveLocationsData = await Promise.all(
-      locations.map((loc) => fetchSunDataForLocation(loc))
+    const nowMs = Date.now();
+
+    const settled = await Promise.allSettled(
+      locations.map(async (loc) => {
+        const todayData = await fetchSolarData(loc.latitude, loc.longitude, "today");
+        const sunriseToday = new Date(todayData.sunrise);
+        const sunsetToday = new Date(todayData.sunset);
+        let nextSunset = sunsetToday;
+
+        if (nowMs >= sunsetToday.getTime()) {
+          try {
+            const tomorrowData = await fetchSolarData(loc.latitude, loc.longitude, "tomorrow");
+            nextSunset = new Date(tomorrowData.sunset);
+          } catch {
+            nextSunset = new Date(sunsetToday.getTime() + 24 * 60 * 60 * 1000);
+          }
+        }
+
+        return {
+          location: loc,
+          sunriseToday,
+          sunsetToday,
+          nextSunset,
+          dayLength: todayData.day_length
+        };
+      })
     );
 
-    renderLiveCards(liveLocationsData);
+    const validResults = settled
+      .filter((item) => item.status === "fulfilled")
+      .map((item) => item.value);
+
+    if (validResults.length === 0) {
+      throw new Error("Nessuna risposta valida dall'API solare.");
+    }
+
+    solarEntries = validResults.sort(
+      (a, b) => a.nextSunset.getTime() - b.nextSunset.getTime()
+    );
+
+    renderLiveCards();
+
+    if (countdownInterval) clearInterval(countdownInterval);
+    countdownInterval = setInterval(updateCountdowns, 1000);
   } catch (err) {
-    console.error("Errore Radar Live:", err);
+    console.error("Errore Radar Tramonti Live:", err);
     showLiveState(
       "error",
-      "Impossibile contattare il servizio esterno Sunrise-Sunset.org o recuperare le coordinate. Verifica la connessione o riprova più tardi."
+      "Impossibile recuperare gli orari solari in questo momento. Riprova tra qualche istante."
     );
   }
 }
 
-document.addEventListener("DOMContentLoaded", initLiveRadar);
+document.addEventListener("DOMContentLoaded", loadLiveRadar);
